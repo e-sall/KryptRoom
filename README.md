@@ -28,7 +28,7 @@ KryptRoom is software in development. The public website provides an interactive
 
 The cryptographic core has recorded bounded synthetic validations through M7. The product interface and operational platform are being developed separately; an operational release is not yet approved.
 
-The implementation in this tree preserves the [M1-M7 core snapshot](https://github.com/e-sall/KryptRoom/tree/aee3410aa4fdc1ef84a8aab3f0345112ddb4384f). The evidence links below refer to historical successful runs for their respective bounded fixtures, not a new validation run of this integration commit.
+The implementation in this tree preserves the [M1-M7 core snapshot](https://github.com/e-sall/KryptRoom/tree/090f65eed8a96dc90f24ec7531b01be555542e31). The evidence links below refer to historical successful runs for their respective bounded fixtures, not a new validation run of this integration commit. The frozen core was accepted with recorded debt; the M3 teardown-race correction is included.
 
 | Milestone | Validated scope | Evidence |
 | --- | --- | --- |

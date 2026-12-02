@@ -6,6 +6,24 @@ All notable project changes are recorded here. The project follows milestone-ori
 
 ### Added
 
+- M7 evidence-only anchor recovery after run 39379898215: bounded canonical-receipt polling, explicit orphan handling, exact-one-event validation, and a mutually exclusive `resume_existing_anchor` mode that cannot deploy or broadcast. Run 39381943437 reused the existing canonical transaction, reached Base `finalized`, passed standalone Layers A/B, and uploaded the authoritative public package. Status: verified for the bounded state-only acceptance.
+
+- M7 live-acceptance recovery after run 39377159223: explicit deploy/resume modes, stable JSON-RPC User-Agent, immutable existing-deployment validation, deployer-nonce retry guard, and duplicate-anchor preflight. This first recovery stage established the authoritative V1 deployment used by the later anchor transaction.
+
+- M7 stateless permissionless event-only Solidity anchor, exact RoomState/StateProof commitments, immutable off-chain ChainAnchor plus separate dynamic status, Base Sepolia safe/finalized and reorg verification, and standalone three-layer verification. Status: verified for one finalized state-only Base Sepolia inclusion; underlying computation remains outside M7's proof scope.
+- M7 deterministic commitment vectors, M6 state-only/no-artifact-read coverage, closed schemas, negative/privacy tests, pinned Foundry 1.8.5 and Solidity 0.8.37 CI, and deployment/recording/finality helpers.
+
+- M6 exact OpenFHE BGV-RNS ciphertext addition from persistent `S5_fhe_inputs` to immutable `S6_fhe_sum`, with a secret-key-free evaluator and separate policy-controlled reveal. Status: verified on the bounded synthetic Linux fixture.
+- FHE-compatible optional RoomState fields, `fhe_ciphertext` ArtifactRefs, digest-bound public material, key epoch/owner metadata, strict artifact resolution, tamper checks, privacy tests, and an authoritative real OpenFHE gate.
+- M5 SP1 v6.9.0 CPU Groth16 path for M4 evaluation metadata lineage, authorization and commitment consistency; external StateProof, strict schemas, golden vectors, independent verifier and privacy/negative CI. Status: M5 VERIFIED for the bounded relation. No SecretFlow/CHEETAH arithmetic, numeric MSE, participant signature, or malicious-security claim.
+- Temporary repository-scoped, unique-label, one-job WSL2 runner support through `KRYPTROOM_M5_RUNNER`; the runner remains optional infrastructure and does not bypass or weaken the real proof gate.
+
+- M4 fixed direct-JAX Dense 1→2→1 square-activation training over persisted S1, encrypted final model persistence in S3, exact `[S3_model, S1]` private evaluation into secret MSE state S4, and MSE-only policy-controlled disclosure. Status: verified on the bounded synthetic fixture.
+- M4 canonical model/training/evaluation contracts, deterministic SHA-256 initializer, two transition commitment bindings, dedicated synthetic fixture, privacy/state/storage tests, and authoritative Linux CI chain.
+
+- M3 persistent cohort analytics contracts, four-operation SPU kernel, centralized scalar reveal service, exact input/transition/output commitment bindings, and S2 persistence using the existing M2.5 encrypted share store.
+- M3 state/policy/privacy/storage tests and a real Linux two-restart CI gate, including an isolated explicitly authorized correctness fixture. Status: M3 verified on the synthetic fixture.
+
 - Initial project documentation and persistent engineering context.
 - Monorepo boundaries for applications, services, nodes, cryptographic engines, workflows, shared packages, chain code, demos, infrastructure, and tests.
 - Initial architecture and honest-but-curious threat model for two-party PSI.
@@ -24,6 +42,8 @@ All notable project changes are recorded here. The project follows milestone-ori
 
 ### Changed
 
+- Split M5 fast regression from the real SP1 Groth16 acceptance workflow. The expensive proof runs only for M5 relation/serialization/public-semantics/toolchain changes or explicit dispatch; unrelated M7 changes retain fast M5 coverage without regenerating a proof.
+
 - Reworked the public README around verified capabilities, synthetic cancer-research collaboration, explicit experimental limitations, and the persistent-state roadmap. Corrected historical architecture/backend wording, added contribution and security-reporting guidance, and expanded local-artifact ignore rules without changing runtime code or selecting a license.
 
 - Made PR events authoritative for feature-branch M2.5 integration, retained main/dev push validation, and serialized M2.5 runs without cancelling an active run. The initial cancelled jobs never acquired hosted runners; no cryptographic execution failure was observed.
@@ -39,12 +59,29 @@ All notable project changes are recorded here. The project follows milestone-ori
 
 ### Security
 
+- Restricted the M7 on-chain KryptRoom payload to one nonzero bytes32 commitment. Room/state/transition IDs, participant metadata, policies, artifacts, shares, FHE material, proof bytes, features, labels, model values, gradients, MSE, and matched identifiers remain off-chain.
+- Kept Base finality/reorg status outside immutable ChainAnchor and kept StateProof document matching explicitly separate from M5 SP1 proof validation.
+
+- Kept the M6 BGV private key exclusively in Lab A's participant-owned private root. The evaluator accepts no private-key path and the state/control-plane fixture stores only public material references, ciphertext descriptors, commitments, and policy metadata.
+- Separated `fhe_vector_add` authorization from `fhe.vector-sum` decryption authorization and rejected unauthorized operations/reveals before backend or private-key access.
+
 - Established the rule that no privacy or security claim may exceed tested implementation evidence.
 - Enforced `revealIntersection=false` at both PSI peers and selected the exact `Raw` encrypted container.
 - Enforced fixed-shape MPC output, excluded identifiers from the handoff, and limited reconstruction to cardinality.
 - Enforced default-deny state disclosure, create-exclusive immutable state files, per-node encryption keys, and explicit authorization for every reconstruction.
 
 ### Verified
+
+- M6 Linux CI installed the hash-pinned official OpenFHE 1.5.1.0.24.4 wheel, reloaded two persisted BGV-RNS ciphertexts in a secret-key-free evaluator, executed real `EvalAdd`, persisted and reloaded `S6_fhe_sum`, rejected unauthorized operations/reveals and tampering, and authorized only `[16, 22, 26, 34]` to Lab A and Lab B. Shared storage contained neither the private key nor the plaintext input encodings. Evidence: https://github.com/e-sall/KryptRoom/actions/runs/39155437292.
+- All M1, M2, M2.5, M3, and M4 regression workflows passed on the same M6 head.
+- M5 authoritative GitHub Actions run `38922127315`, attempt 2, passed real SP1 6.9.0 CPU Groth16 generation, persisted a 1,757-byte proof, independently verified it without Docker or network proxies, rejected invalid relations and public/proof/program-identity tampering, deleted the witness, and passed leakage/no-secret-payload checks. Evidence: https://github.com/e-sall/KryptRoom/actions/runs/38922127315.
+- M5 CI proof SHA-256 was `08a68f2f840e69a572e85b9ee3f0c6e9f682fae6033272e61d7cf56012b24c6a`; generation took 1,334.07 seconds and standalone verification 3.74 seconds. GNU time reported 20,413,424 KiB max RSS; sampled MemAvailable fell to 150,380 KiB and sampled swap use peaked near 8.54 GiB. Two earlier hosted attempts remain documented as runner shutdowns, not cryptographic failures or confirmed OOMs.
+
+- M4 Linux CI passed real M2/S1 creation, source deletion, JAX 0.4.26 autodiff training under CHEETAH/FM128, encrypted S3 persistence/restart, exact S3+S1 evaluation into encrypted S4, another restart, two pre-load disclosure denials, and authorized MSE below 0.02. S1/S3 stayed immutable and no plaintext join was materialized. Evidence: https://github.com/e-sall/KryptRoom/actions/runs/38846097654.
+- The authoritative M4 scenario completed in 35.091 seconds; all M1/M2/M2.5/M3 regressions on the same head passed.
+
+- M3 Linux CI passed the full M2 -> S1 -> runtime destruction -> CSV removal -> real CHEETAH/FM128 analytics -> S2 -> runtime destruction -> reload -> authorized mean -> denied cross-mean chain. A separate explicitly authorized fixture verified COUNT, SUM, MEAN and CROSS_MEAN. Evidence: https://github.com/e-sall/KryptRoom/actions/runs/38841137327.
+- All 28 existing Node regressions and 17 executable Python M3 contract/privacy/state/storage tests pass. The existing immutability source assertion now accepts both LF and CRLF while preserving its semantic requirement.
 
 - Initial M1 validation passed nine automated tests, including a real two-process cryptographic PSI-cardinality integration test.
 - The cancer-collaboration demo returns cardinality `2` with `matchedIdentifiersRevealed: false`.

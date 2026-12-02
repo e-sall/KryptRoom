@@ -1,5 +1,152 @@
 # Architectural decisions
 
+## ADR-015 — Fail-closed M7 deployment and anchor recovery
+
+**Decision:** Treat Base Sepolia contract
+`0xd090b5f1834d41c1db39cfbb642edb3acbbce96b`, created by transaction
+`0x86fa94f71d74ee43bb87ca2c0b31b0f0f69938936dc3d9c71bf56bda4f706f9a`,
+as the authoritative M7 V1 deployment. The live workflow has explicit
+`deploy`, `resume_existing_deployment`, and `resume_existing_anchor` modes. Deployment resume requires normalized
+immutable identifiers and never invokes `forge create`. Deploy requires the
+expected sender nonce and passes that nonce to `forge create`, so retrying the
+same failed deployment attempt cannot silently create another contract.
+
+**Reason:** Live run 39377159223 deployed successfully, then its Python RPC
+client received HTTP 403 before it could build the manifest or publish an
+anchor. Ephemeral runner files could not prevent a duplicate deployment. The
+RPC client now sends the stable `KryptRoom-M7/1` User-Agent, and recovery
+validates the transaction, receipt, canonical block, exact pinned runtime, and
+absence of the deterministic acceptance anchor before any anchor transaction.
+
+**Consequences:** The stateless permissionless contract and commitment
+semantics remain unchanged. The official workflow serializes attempts and
+checks the exact commitment in bounded log ranges, but it cannot stop an
+unrelated external account from publishing the same permissionless event. If a
+run fails after publishing an anchor, an ordinary retry fails closed instead of
+emitting a duplicate. Evidence-only recovery requires the exact existing anchor
+transaction and log index, never broadcasts, and requires exactly one canonical
+matching event. Receipt recording polls boundedly until the receipt block hash
+matches the canonical block view; disappearance, incompatible receipt movement,
+or timeout fails with an explicit pending/orphaned classification.
+
+**Status:** Accepted. The existing deployment passed read-only Base Sepolia
+validation with runtime hash
+`0xd0ceef826a9258089d4d2dcdc0171aefe288ef987d92a5954bb6579de1370755`.
+Run 39379898215 sent the exact state-only acceptance anchor in transaction
+`0x983e17727bd1aac518bc38b1889a9b27c16e840fa0d393f6e573a8a6959dce50`.
+Read-only forensics found exactly one canonical matching event at log index 282.
+Evidence-only run 39381943437 reused it without broadcasting, reached Base
+`finalized`, passed standalone Layers A/B, and uploaded the authoritative public
+package.
+
+## ADR-014 — Stateless event-only Base anchor with separate verification layers
+
+**Decision:** Implement M7 as a chain-agnostic commitment protocol with one
+Base Sepolia V1 deployment. Publish only a domain-separated `bytes32`
+AnchorCommitment through a stateless, permissionless event-only contract. Keep
+the immutable inclusion record outside RoomState and maintain finality/reorg
+status separately. Verification has three explicit layers: public-chain
+inclusion, exact state/evidence package matching, and optional existing M5 SP1
+proof verification.
+
+**Reason:** A minimal event provides durable public inclusion evidence without
+turning public consensus into KryptRoom's state machine or publishing private
+collaboration metadata. Separating package hashing from proof verification
+prevents a StateProof document commitment from being misrepresented as SP1
+validity. Base `safe`/`finalized` heads provide canonical OP Stack finality
+semantics without inventing a fixed confirmation rule.
+
+**Alternatives:** On-chain RoomState fields, a registry mapping, ownership,
+upgradeability, tokens/payments, and computation were rejected as unnecessary
+disclosure and authority. A fixed confirmation count was rejected. Embedding
+ChainAnchor/status in RoomState was rejected because chain inclusion and reorg
+observations must not mutate immutable private-computation state.
+
+**Consequences:** Anyone may submit or duplicate a commitment; the sender does
+not represent a participant or approval. A reorg creates an orphaned status,
+not a mutated record. M6 state-only packages use NONE/ZERO32 without reading
+FHE material. M5 proof validity remains a separate command. Status is
+**VERIFIED** for the bounded state-only acceptance: the V1 deployment and sole
+canonical event are finalized, the standalone verifier passed, and the public
+artifact package was produced. M7 still does not prove the underlying private
+computation.
+
+See [M7 protocol, vectors, evidence, and limits](PUBLIC_CHAIN_ANCHOR.md).
+
+## ADR-013 — Single-owner BGV ciphertext addition as the first FHE transition
+
+**Decision:** Implement M6 as exact element-wise addition of two fixed
+four-integer ciphertext vectors with the official OpenFHE Python 1.5.1.0.24.4
+Ubuntu 24.04 wheel. Use BGV-RNS, plaintext modulus 65537, multiplicative depth
+zero, batch size four, OpenFHE-selected `HEStd_128_classic` parameters, and
+binary serialization. Persist input state `S5_fhe_inputs` and child state
+`S6_fhe_sum`. Lab A is the sole private-key owner; the evaluator receives only
+digest-bound public context material and ciphertexts. Computation and final
+decryption use separate StatePolicy authorizations.
+
+**Reason:** Ciphertext addition validates persistence, restart/reload,
+CryptoContext binding, immutable lineage, policy separation, and a genuinely
+secret-key-free FHE computation without adding multiplication keys, approximate
+CKKS semantics, a generic analytics surface, or fake threshold cryptography.
+
+**Alternatives:** CKKS was rejected because the chosen operation is exact
+integer arithmetic. Decrypt-compute-reencrypt and ordinary at-rest encryption
+were rejected because neither is FHE. Threshold OpenFHE was deferred because it
+would materially expand the key protocol and is not required to validate the
+state-machine boundary. A general operator framework was rejected as premature.
+
+**Consequences:** Lab A can decrypt any ciphertext under its key outside the
+reviewed interface, so this does not enforce policy against a malicious key
+owner. The fixed vector length, key epoch, scheme, exact parameters, public
+material hashes, artifact hashes, code/workflow hashes, and output transition
+are committed. There is no multiplication, arbitrary program, threshold key,
+production KMS, input signature, side-channel defense, or ZK proof of EvalAdd.
+
+**Status:** Accepted, implemented, and runtime-verified on the bounded synthetic
+Linux OpenFHE fixture; see [M6 evidence](FHE_STATE_TRANSITION.md).
+
+## ADR-012 — Bounded M5 committed evaluation proof
+
+Use SP1 6.9.0 CPU Groth16 for exactly one M4 evaluation metadata relation.
+Preserve M1–M4 state formats and json-sort-keys-v1 hashes. Hash historical S3
+content as exact Python bytes; recompute only float-free evaluation semantics.
+Keep full policy/context/holder metadata private; expose a domain-separated
+64-byte public claim. External StateProof avoids circular S4 commitments.
+Derive verifier identity from its embedded ELF. Metadata fixtures use synthetic
+ciphertext descriptors; M4's independent regression tests actual MPC execution.
+Do not claim computation correctness or participant approval. Signatures remain
+deferred to M5.1. Status and limits: STATE_PROOF.md.
+
+**Validation status:** M5 VERIFIED. After two preserved hosted-runner shutdowns,
+the unchanged gate passed on a temporary repository-scoped, unique-label,
+ephemeral WSL2 runner: real SP1 6.9.0 CPU Groth16 generation, persisted public
+proof bundle, standalone verification, negatives and leakage checks. The runner
+was one-job only and deregistered automatically. Keep the real CPU
+proof/standalone-verification gate unchanged; do not substitute mock, network
+proving, execution-only success or weaker claims. `KRYPTROOM_M5_RUNNER` names
+optional pre-provisioned infrastructure; it changes no proof semantics. See
+[measurements](M5_VALIDATION.md).
+
+## ADR-011 — Persistent private NN model and exact multi-parent evaluation
+
+**Decision:** Train one fixed direct-JAX Dense 1→2, square, Dense 2→1 network directly from S1 under CHEETAH/FM128. Use public deterministic SHA-256 initialization, four full-batch gradient-descent steps, and secret masked MSE. Persist only four final secret parameter tensors in S3. After runtime destruction, evaluate by loading exact parents `[S3_model, S1]`, persist only secret MSE in S4, and reuse RevealService for the sole `model.evaluation.mse` disclosure.
+
+**Reason:** M4 must prove persistent collaborative secret data can evolve into a persistent secret model and participate in a later computation without plaintext recovery. Exact parent, input, model, training/evaluation, initializer, code, workflow, context, policy, reveal, and output descriptor bindings preserve the existing immutable RoomState architecture.
+
+**Consequences:** S2 is not a parent. S1 data is not copied into S3. Legacy and M3-only S1 states receive no M4 permission. The model, optimizer, fixture, normalization, and MSE bound are fixed; this is not general private ML or a biomedical claim. Existing semi-honest/trusted-host/key-management limitations remain.
+
+**Status:** Accepted and runtime-verified on the bounded synthetic Linux fixture; [CI evidence](https://github.com/e-sall/KryptRoom/actions/runs/38846097654). See [M4 design](PRIVATE_NN.md).
+
+## ADR-010 — Persistent private cohort analytics consumes S1 and produces S2
+
+**Decision:** Extend the existing StatePolicy with opt-in operator/input permissions and StateTransition with optional canonical bindings. Preserve legacy encodings. Retain the already-authorized cardinality at S1 creation for empty-cohort preconditions. Reuse the existing ArtifactRefs, RoomState commitment, native SPU dump/load and AES-GCM share store; implement exactly COUNT, SUM, MEAN and CROSS_MEAN. A separate RevealService checks committed requests and policy before reconstruction.
+
+**Reason:** M3 needs exact input lineage, a second persistent state and policy-controlled scalar outputs without extracting a plaintext join. Bind the exact input ciphertext descriptors and parent commitment, public spec, code/workflow hashes, context, policy, requested reveals and output descriptors. Zero cohorts reject means before division, without a new comparison circuit.
+
+**Consequences:** Previously created states do not gain permission retroactively. Only new explicitly opted-in S1 fixtures can execute M3. The absolute fixed-point fixture tolerance is 0.001; hashes remain unsigned and fresh ciphertexts have different digests. The architecture still has no production KMS, key rotation, context migration or malicious-host protection. See [full design](PRIVATE_ANALYTICS.md).
+
+**Status:** Accepted and runtime-verified on the synthetic two-restart Linux fixture; [CI evidence](https://github.com/e-sall/KryptRoom/actions/runs/38841137327).
+
 ## ADR-001 — SecretFlow PSI for initial exact matching
 
 **Decision:** Use the maintained SecretFlow standalone PSI library and its v2 API for the first exact two-party PSI capability. Prefer `PROTOCOL_RR22` after runtime verification.

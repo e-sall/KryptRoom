@@ -2,7 +2,7 @@
 
 ## Current implemented state
 
-KryptRoom has runtime-verified M1 PSI cardinality, M2 two-container SPU private join, and M2.5 persistent encrypted RoomState paths. The M2.5 Linux cryptographic CI gate verified the two-phase create/terminate/restart/reload path on the synthetic fixture.
+KryptRoom has runtime-verified M1 PSI cardinality, M2 two-container SPU private join, M2.5 persistent encrypted RoomState paths, M3 persistent private analytics, bounded M4 persistent private NN training/evaluation, the bounded M5 SP1 committed state-transition proof, and bounded M6 persistent OpenFHE BGV ciphertext addition. M7 public-chain anchoring is verified for one finalized Base Sepolia state-only inclusion and its authoritative public evidence package.
 
 ## Target system boundary
 
@@ -59,6 +59,63 @@ The acceptance topology has two separate phases. The create phase mounts each no
 
 ## Repository boundaries
 
+M3 adds persistent scalar analytics over S1 and an immutable child S2 using the same RoomState/share storage. Its contract and kernel are separate from the policy-controlled reveal service. Status: verified on the synthetic Linux CHEETAH/FM128 fixture, including two restarts. See [M3 architecture and evidence](docs/PRIVATE_ANALYTICS.md).
+
+M4 is a sibling transition from S1, not a child of S2. Training produces immutable S3 with four encrypted local model-share artifacts. Evaluation consumes exact ordered parents `[S3_model, S1]`, persists only secret MSE in S4, and reuses the single RevealService reconstruction boundary. Status: verified on the bounded synthetic Linux CHEETAH/FM128 fixture. See [M4 design and evidence](docs/PRIVATE_NN.md).
+
+## Milestone 6 FHE state transition
+
+M6 is independent of the MPC lineage and the M5 proof relation. It
+creates parentless `S5_fhe_inputs` from two participant-local four-integer
+vectors encrypted under one OpenFHE BGV-RNS public key. Lab A owns the only
+private key; Lab B and the evaluator receive public material only. The evaluator
+reloads committed ciphertexts in a separate process, performs one `EvalAdd`
+without a decryption API or private-key path, and persists `S6_fhe_sum`.
+
+The existing RoomState model remains canonical. Optional FHE fields extend
+`CryptoContext` with the exact OpenFHE version, scheme parameters, actual ring
+dimension, key epoch/owner, and digest-bound public-material references. FHE
+`ArtifactRef` entries explicitly use `protection: fhe_ciphertext`; their binary
+size and SHA-256 digest bind the persisted OpenFHE representation. Legacy M1–M4
+serialization is unchanged when these optional fields are absent.
+
+The computation policy authorizes only `fhe_vector_add` over the two named input
+artifacts and requests no reveals. A separate `FHERevealService` authorizes only
+`fhe.vector-sum` to Lab A and Lab B before reading the private key. This is a
+single-owner-key prototype, not threshold or multiparty FHE. See
+[the complete M6 design](docs/FHE_STATE_TRANSITION.md).
+
+Status: verified on the bounded synthetic Linux fixture in the
+[authoritative OpenFHE run](https://github.com/e-sall/KryptRoom/actions/runs/39155437292),
+including process restart/reload, real `EvalAdd`, immutable child persistence,
+pre-decryption policy denial, authorized exact decryption, and ciphertext
+tamper detection.
+
+## Milestone 7 public-chain anchor
+
+M7 observes an already immutable RoomState; it does not evolve, store, or
+replace that state. The off-chain layer verifies existing RoomState metadata,
+optionally commits the exact external M5 StateProof document, and computes one
+domain-separated `AnchorCommitment`. The public contract is stateless and emits
+only that bytes32 plus the ordinary Ethereum sender. No RoomState identifier,
+policy, artifact descriptor, participant metadata, encrypted payload, key, or
+proof bytes are transaction arguments or event data.
+
+One immutable `ChainAnchor` records an exact inclusion and deployed runtime
+code hash outside RoomState. A separate status observation tracks pending,
+safe/confirmed, finalized, failed, or orphaned state. The verifier checks Base
+Sepolia chain ID 84532, receipt/event/log identity, canonical block/hash,
+runtime code, and ancestry from the RPC `safe`/`finalized` heads. Package
+matching and optional M5 proof validation are separate layers. M6 S6 can be
+anchored with NONE/ZERO32 using only its RoomState document after all FHE
+material is unavailable.
+
+The code is chain-agnostic at the commitment boundary; Base Sepolia is the V1
+validation target. Status is **VERIFIED** for the sole canonical state-only
+acceptance event, finalized in evidence-only run 39381943437 without a new
+transaction.
+See [the complete M7 design](docs/PUBLIC_CHAIN_ANCHOR.md).
+
 - `apps/web`: future user interface; intentionally empty during PSI work.
 - `services/control-api`: future metadata and room API.
 - `services/orchestrator`: future Temporal workflows.
@@ -67,10 +124,17 @@ The acceptance topology has two separate phases. The create phase mounts each no
 - `engines/{psi,mpc,fhe,zk}`: backend-specific adapters and runtime material.
 - `packages/manifests`: protocol and job manifests.
 - `workflows`: composed private workflows.
-- `chain`: future audit anchoring only.
+- `chain`: M7 stateless Foundry contract and Base Sepolia deployment/recording helpers.
 - `demos/cancer-collaboration`: synthetic, non-medical demo data and run instructions.
 
-## Non-goals for Milestone 2.5
+## Current non-goals
 
-The current milestone does not implement the M3 analytics surface, ML, FHE, ZK, blockchain, a frontend, branch/merge operations, dynamic membership, post-quantum identity, real medical data, production key management, or a production Control Plane.
+M5 adds external TransitionReceipt/StateProof for exact `[S3_model, S1]` evaluation
+lineage, authorization and commitments. Status: **M5 VERIFIED** by real SP1 6.9.0
+CPU Groth16 generation and independent verification in GitHub Actions. Full
+policy/context/holder metadata stays in the private witness. S4 is unchanged.
+SecretFlow/CHEETAH execution, MPC arithmetic and numeric MSE are not proved. See
+docs/STATE_PROOF.md.
+
+The current milestone does not implement general-purpose private ML, private inference APIs, model export, optimizer checkpoints, ML beyond the fixed M4 network, FHE beyond one four-element BGV `EvalAdd`, threshold/multiparty FHE, proofs beyond M5's bounded metadata relation, ZK proof of the FHE arithmetic, a blockchain state machine or on-chain computation/storage, a frontend, branch/merge operations, dynamic membership, post-quantum identity, real medical data, production key management, or a production Control Plane. M7 proves one finalized public inclusion and exact package match; it does not prove the underlying private computation.
 

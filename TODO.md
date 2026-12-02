@@ -40,15 +40,73 @@
 - [x] Install the pinned OpenMined PSI dependency and run the cryptographic tests.
 - [x] Provide a Linux Docker host through GitHub Actions to execute SecretFlow SPU/MPC.
 
+## Milestone 3: persistent private cohort analytics
+
+- [x] Implement COUNT, SUM, MEAN and CROSS_MEAN over persisted S1 artifacts.
+- [x] Bind exact parent/input descriptors, specification, code/workflow, policy and context into a transition and new immutable S2.
+- [x] Separate computation permission from scalar reveal permission; fail closed on empty cohort and wrong context.
+- [x] Add executable state/privacy/storage tests and real Linux CI chain.
+- [x] Execute and record the full M2/S1/restart/M3/S2/restart/reveal cryptographic gate.
+
+## Milestone 4: persistent private neural network
+
+- [x] Implement the fixed Dense 1→2→1 square-activation direct-JAX training kernel and deterministic initializer.
+- [x] Bind S1 training inputs into an immutable S3 model transition with four encrypted local parameter-share artifacts.
+- [x] Implement exact `[S3_model, S1]` evaluation into immutable secret MSE state S4.
+- [x] Reuse StatePolicy and RevealService for fail-closed MSE-only disclosure.
+- [x] Add M4 contract, privacy, persistence, restart, and regression test coverage.
+- [x] Execute and record the authoritative real CHEETAH/FM128 S1→S3→restart→S4→restart→reveal gate.
+
+## Milestone 5: committed evaluation metadata proof
+
+- [x] Implement the bounded SP1 relation, receipt/StateProof schemas and standalone verifier.
+- [x] Add metadata-only fixtures, cross-language vectors and negative/privacy checks.
+- [x] Pass real SP1 6.9.0 CPU Groth16 generation and independent verification in Linux CI.
+
+Status: **M5 VERIFIED**. The unchanged real gate passed on a temporary
+repository-scoped one-job WSL2 runner after two preserved historical hosted-runner
+shutdowns. See [M5 validation](docs/M5_VALIDATION.md). The result covers only the
+bounded committed metadata relation.
+
+## Milestone 6: persistent FHE state transition
+
+- [x] Select exact fixed-vector BGV addition as the bounded first FHE operation.
+- [x] Pin the official OpenFHE 1.5.1.0.24.4 Ubuntu 24.04 wheel by SHA-256.
+- [x] Extend RoomState contracts compatibly for `fhe_ciphertext` artifacts and FHE CryptoContext material.
+- [x] Keep the private decryption key in Lab A's participant-owned root and out of shared metadata/storage.
+- [x] Implement persisted `S5_fhe_inputs` → secret-key-free `EvalAdd` → persisted `S6_fhe_sum`.
+- [x] Separate FHE computation authorization from `fhe.vector-sum` decryption authorization.
+- [x] Add context/epoch, commitment, tampering, policy, lineage, leakage, and restart tests.
+- [x] Pass and record the real Linux OpenFHE persistence/EvalAdd/decryption CI gate.
+
+## Milestone 7: public blockchain anchor
+
+- [x] Define exact domain-separated RoomState and optional StateProof commitments.
+- [x] Implement the stateless permissionless event-only Solidity contract.
+- [x] Add immutable ChainAnchor and separate dynamic status schemas/models.
+- [x] Implement Base receipt, event, runtime-code, canonicality, finality, and reorg checks.
+- [x] Keep package matching distinct from the existing M5 standalone proof verifier.
+- [x] Support M6 state-only anchoring without reading FHE artifacts or keys.
+- [x] Add deterministic vectors, negative/privacy tests, and pinned Foundry CI.
+- [x] Split fast M5 regression from change-scoped/manual real Groth16 acceptance.
+- [x] Configure protected GitHub environment `base-sepolia-m7` with testnet-only `BASE_SEPOLIA_RPC_URL` and `M7_TEST_ANCHOR_PRIVATE_KEY`.
+- [x] Perform exactly one authoritative Base Sepolia V1 deployment and validate its transaction, receipt, canonical block, and exact runtime without sending another transaction.
+- [x] Publish one real state-only acceptance anchor and verify exactly one canonical matching event without sending a duplicate.
+- [x] Recover the authoritative manifest/artifact package, wait for `finalized`, and pass standalone Layers A/B through the guarded evidence-only resume workflow without broadcasting.
+
+Status: **VERIFIED** for the bounded state-only Base Sepolia acceptance. The V1
+contract and sole canonical event are finalized, standalone Layers A/B pass,
+and run 39381943437 contains the authoritative public evidence package.
+
 ## Explicitly deferred
 
 - [ ] Choose project licensing terms before encouraging substantial third-party code contributions.
 - [ ] Confirm a private vulnerability-reporting channel in repository settings.
 
-- General MPC analytics (M3) and neural-network training.
-- FHE analytics.
-- ZK proofs, post-quantum identity, and RunReceipts.
-- Blockchain anchoring.
+- Analytics beyond COUNT/SUM/MEAN/CROSS_MEAN and ML beyond the fixed M4 network.
+- FHE analytics beyond the bounded M6 fixed-vector addition.
+- Proofs beyond M5's bounded metadata relation, post-quantum identity, and RunReceipts.
+- Mainnet deployment, on-chain state/storage/computation, tokens, payments, or blockchain governance.
 - Web frontend.
 - RoomState branch UI, merge implementation, and dynamic membership.
 

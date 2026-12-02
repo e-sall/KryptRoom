@@ -1,0 +1,41 @@
+name: Core runner resource preflight
+on:
+  push:
+    branches: [diagnostics/core-m5-runner-ae19aa8]
+permissions:
+  contents: read
+jobs:
+  inspect-standard-runner:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ae19aa891fee8a214e730701d019f10fa44f0687
+          persist-credentials: false
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
+      - run: pip install -r tests/state_proof/requirements.txt
+      - uses: actions/cache/restore@caa296126883cff596d87d8935842f9db880ef25
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+          key: m5-proof-rust196-sp169-${{ hashFiles('engines/zk/state-transition-proof/Cargo.lock') }}
+      - name: Verify candidate and measure runner
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = ae19aa891fee8a214e730701d019f10fa44f0687
+          test "$(git rev-parse HEAD^{tree})" = 33769bed040518752fec923a0370bfa6cf62d6d6
+          printf 'CANDIDATE=%s\n' "$(git rev-parse HEAD)"
+          printf 'TREE=%s\n' "$(git rev-parse HEAD^{tree})"
+          free -h
+          df -h "$RUNNER_TEMP"
+          nproc
+          available_kib=$(df --output=avail -k "$RUNNER_TEMP" | tail -1)
+          echo "AVAILABLE_KIB=$available_kib"
+          echo "REQUIRED_KIB=$((32 * 1024 * 1024))"
+          test "$available_kib" -ge $((32 * 1024 * 1024))
+          echo 'RESOURCE_PREFLIGHT_PASS (this VM only)'

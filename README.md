@@ -2,17 +2,54 @@
 
 **Compute together. Reveal nothing.**
 
-KryptRoom is a persistent encrypted state machine for collaboration between mutually distrustful organizations.
+KryptRoom is building the next generation of private data collaboration.
 
-Organizations often need answers from combined data without being able to share the underlying records. KryptRoom explores how independent, organization-owned **KryptNodes** can match and join data privately, retain secret computation state, and authorize specific results. Persistent state is intended to let collaboration continue across computations and node restarts.
+Our mission is to enable organizations to collaborate on sensitive data without exposing it or surrendering control over it. From healthcare and financial services to enterprise applications, we envision a world where privacy is no longer a barrier to collaboration and innovation.
 
-**Experimental research prototype.** Current protocols target two non-colluding, semi-honest participants on trusted hosts. There is no malicious-party or compromised-host protection, production KMS/HSM, key rotation, or production-grade distributed recovery/anti-rollback. The tagline expresses the privacy goal: authorized outputs such as cardinality are intentionally revealed. See the [threat model](THREAT_MODEL.md).
+Powered by advanced cryptography, KryptRoom is designed to make private data collaboration **persistent, reusable and verifiable**.
 
-## What works today
+[Explore KryptRoom](https://kryptroom.com/) · [Interactive showcase](https://kryptroom.com/demo/) · [Technical guides](https://kryptroom.com/resources/) · [LinkedIn](https://www.linkedin.com/company/kryptroom/)
 
-- **M1 — verified two-party PSI cardinality.** Two independent processes use OpenMined PSI 2.0.6, ECDH, and the exact `Raw` container. Both peers disable matched-identifier revelation. The synthetic fixture returns intersection cardinality `2`; the [integration test](tests/integration/psi-cardinality.test.mjs) checks the result and output.
-- **M2 — verified private join inside SecretFlow SPU.** Two isolated containers execute **CHEETAH / FM128**. The match mask and masked feature grids remain secret-shared, identifiers are excluded from the handoff, and a second MPC call reconstructs only cardinality. [Recorded successful Linux run](https://github.com/e-sall/KryptRoom/actions/runs/36731809790).
-- **M2.5 — verified persistent encrypted RoomState.** Immutable `RoomState`, `ArtifactRef`, `StateTransition`, `StatePolicy`, `CryptoContext`, and `StateCommitment` contracts bind native SPU shares to their cryptographic context. Each KryptNode encrypts its local persisted shares with AES-256-GCM under a node-local key. In the [successful Linux CI run](https://github.com/e-sall/KryptRoom/actions/runs/38424886677), both nodes created S1, terminated, restarted without source CSV mounts, reloaded the encrypted secret state, and returned the authorized synthetic aggregate `68` through CHEETAH/FM128 without materializing a plaintext joined dataset.
+## Why KryptRoom
+
+Organizations often need insights from each other's data, but sharing raw records can introduce privacy, security and governance risks.
+
+- **Healthcare:** collaborate on research without exchanging patient records.
+- **Financial services:** investigate shared risks without disclosing underlying customer information.
+- **Enterprise:** compute across independent environments while retaining control over source data.
+
+These are intended use cases, not claims of live customer deployments.
+
+KryptRoom's architecture uses organization-owned KryptNodes, protected computation, persistent RoomStates and separately authorized disclosure. Unlike a one-off computation, a protected state is intended to remain available for subsequent authorized work.
+
+## Product and development status
+
+KryptRoom is software in development. The public website provides an interactive, synthetic showcase and six technical guides. It is not a commercially deployed private-computation service.
+
+The cryptographic core has recorded bounded synthetic validations through M7 on a separate development snapshot. The product interface and operational platform are being developed separately; an operational release is not yet approved.
+
+The default `main` branch contains the earlier M1-M2.5 implementation. The later core evidence below references the [M1-M7 core snapshot](https://github.com/e-sall/KryptRoom/tree/aee3410aa4fdc1ef84a8aab3f0345112ddb4384f), not capabilities already integrated into `main`.
+
+| Milestone | Validated scope | Evidence |
+| --- | --- | --- |
+| M1 | Exact two-party private set intersection cardinality | [Test](tests/integration/psi-cardinality.test.mjs) |
+| M2 | Secret-shared private join using SecretFlow SPU | [Linux CI](https://github.com/e-sall/KryptRoom/actions/runs/36731809790) |
+| M2.5 | Encrypted local share persistence and restart continuity | [Linux CI](https://github.com/e-sall/KryptRoom/actions/runs/38424886677) |
+| M3 | Persistent private cohort analytics on synthetic fixtures | [Linux CI](https://github.com/e-sall/KryptRoom/actions/runs/38841137327) |
+| M4 | Bounded private neural network training and evaluation | [Linux CI](https://github.com/e-sall/KryptRoom/actions/runs/38846097654) |
+| M5 | Zero-knowledge proof of a bounded committed state-transition relation | [Validation run](https://github.com/e-sall/KryptRoom/actions/runs/38922127315) |
+| M6 | Persistent FHE ciphertext addition and authorized reveal | [Linux CI](https://github.com/e-sall/KryptRoom/actions/runs/39155437292) |
+| M7 | Finalized public-chain commitment inclusion on Base Sepolia | [Evidence-only recovery run](https://github.com/e-sall/KryptRoom/actions/runs/39381943437) |
+
+The M5 proof does not prove numerical computation correctness, the M6 validation is limited to exact four-element ciphertext addition, and M7 verifies commitment inclusion rather than the underlying computation. These milestones are synthetic, bounded technical validations, not a production security audit.
+
+## Implementation available on main
+
+**Development prototype, not production-ready.** Current protocols target two non-colluding, semi-honest participants on trusted hosts. Authorized outputs such as cardinality are intentionally revealed. See the [threat model](THREAT_MODEL.md).
+
+- **M1 - verified two-party PSI cardinality.** Two independent processes use OpenMined PSI 2.0.6, ECDH, and the exact `Raw` container. Both peers disable matched-identifier revelation. The synthetic fixture returns intersection cardinality `2`; the [integration test](tests/integration/psi-cardinality.test.mjs) checks the result and output.
+- **M2 - verified private join inside SecretFlow SPU.** Two isolated containers execute **CHEETAH / FM128**. The match mask and masked feature grids remain secret-shared, identifiers are excluded from the handoff, and a second MPC call reconstructs only cardinality. [Recorded successful Linux run](https://github.com/e-sall/KryptRoom/actions/runs/36731809790).
+- **M2.5 - verified persistent encrypted RoomState.** Immutable `RoomState`, `ArtifactRef`, `StateTransition`, `StatePolicy`, `CryptoContext`, and `StateCommitment` contracts bind native SPU shares to their cryptographic context. Each KryptNode encrypts its local persisted shares with AES-256-GCM under a node-local key. In the [successful Linux CI run](https://github.com/e-sall/KryptRoom/actions/runs/38424886677), both nodes created S1, terminated, restarted without source CSV mounts, reloaded the encrypted secret state, and returned the authorized synthetic aggregate `68` through CHEETAH/FM128 without materializing a plaintext joined dataset.
 
 These results establish behavior for the tested fixtures and stated threat model, not an independent security audit or a performance benchmark.
 
@@ -24,10 +61,10 @@ The repository uses only small synthetic fixtures. M1 privately counts the overl
 
 ```text
 Private Matching → Private Join → Persistent Encrypted State → Private Analytics → Private ML → Proof → Audit
-M1 verified        M2 verified    M2.5 verified                  M3 next            Future       Future  Future
+M1 verified        M2 verified    M2.5 verified                  M3 on core branch  Later core   Later core  Later core
 ```
 
-The M2.5 aggregate is a narrow continuity test, not the general M3 analytics API. No real patient data, clinical claims, ML training, FHE computation, ZK proof, or blockchain integration is included today.
+The M2.5 aggregate is a narrow continuity test, not the general M3 analytics API. No real patient data or clinical claims are included. ML, FHE, bounded proof and chain-anchor experiments are not part of this main-branch demo.
 
 ## Architecture
 
@@ -97,7 +134,7 @@ Peer authentication, malicious security, host compromise resistance, signed stat
 
 ## Roadmap and repository guide
 
-The next milestone is M3 analytics that consume and evolve persistent RoomStates. Later work includes private ML, bounded proof statements, and audit provenance; none is claimed as implemented. See the [ordered roadmap](docs/ROADMAP.md) and [milestone checklist](TODO.md).
+This branch retains the original M1-M2.5 implementation and its historical [roadmap](docs/ROADMAP.md) and [milestone checklist](TODO.md). For the later bounded M3-M7 implementation and technical documentation, refer to the pinned core snapshot above. Operational product development is separate from those cryptographic validations.
 
 - `nodes/krypt-node/`: participant PSI processes and local input boundary.
 - `engines/mpc/`: verified SPU join and persistent encrypted RoomState implementation.

@@ -28,7 +28,7 @@ KryptRoom is software in development. The public website provides an interactive
 
 The cryptographic core has recorded bounded synthetic validations through M7. The product interface and operational platform are being developed separately; an operational release is not yet approved.
 
-The implementation in this tree preserves the [M1-M7 core snapshot](https://github.com/e-sall/KryptRoom/tree/090f65eed8a96dc90f24ec7531b01be555542e31). The evidence links below refer to historical successful runs for their respective bounded fixtures, not a new validation run of this integration commit. The frozen core was accepted with recorded debt; the M3 teardown-race correction is included.
+The cryptographic implementation in this candidate derives from the [M1-M7 core snapshot](https://github.com/e-sall/KryptRoom/tree/090f65eed8a96dc90f24ec7531b01be555542e31). The evidence links below refer to historical successful runs for their respective bounded fixtures, not a new validation run of this integration commit. The frozen core was accepted with recorded debt; the M3 teardown-race correction is included. A scoped root dependency remediation from PR #21 is included in this candidate, pending fresh validation on its exact tree.
 
 | Milestone | Validated scope | Evidence |
 | --- | --- | --- |
@@ -37,7 +37,7 @@ The implementation in this tree preserves the [M1-M7 core snapshot](https://gith
 | M2.5 | Encrypted local share persistence and restart continuity | [Linux CI](https://github.com/e-sall/KryptRoom/actions/runs/38424886677) |
 | M3 | Persistent private cohort analytics on synthetic fixtures | [Linux CI](https://github.com/e-sall/KryptRoom/actions/runs/38841137327) |
 | M4 | Bounded private neural network training and evaluation | [Linux CI](https://github.com/e-sall/KryptRoom/actions/runs/38846097654) |
-| M5 | Zero-knowledge proof of a bounded committed state-transition relation | [Validation run](https://github.com/e-sall/KryptRoom/actions/runs/38922127315) |
+| M5 | Zero-knowledge proof of a bounded committed state-transition relation | [Core freeze refresh](https://github.com/e-sall/KryptRoom/actions/runs/39386568672) |
 | M6 | Persistent FHE ciphertext addition and authorized reveal | [Linux CI](https://github.com/e-sall/KryptRoom/actions/runs/39155437292) |
 | M7 | Finalized public-chain commitment inclusion on Base Sepolia | [Evidence-only recovery run](https://github.com/e-sall/KryptRoom/actions/runs/39381943437) |
 
@@ -55,7 +55,7 @@ These results establish behavior for the tested fixtures and stated threat model
 
 **M4 - verified Persistent Private Neural Network.** M4 adds a fixed direct-JAX Dense 1→2→1 square-activation network over S1, persists its four secret parameter tensors as S3, and evaluates the reloaded model with S1 through an exact two-parent transition into secret MSE state S4. The [authoritative Linux run](https://github.com/e-sall/KryptRoom/actions/runs/38846097654) passed with MSE below 0.02 and no training value or model parameter reveal. See [the bounded M4 design and evidence](docs/PRIVATE_NN.md).
 
-**M5 - VERIFIED committed state-transition proof.** [Authoritative GitHub Actions](https://github.com/e-sall/KryptRoom/actions/runs/38922127315) generated and independently verified a real SP1 6.9.0 CPU Groth16 proof, exercised the invalid-relation and public-tampering negatives, deleted the witness, and passed the no-secret-payload/leakage checks. See [the M5 validation report](docs/M5_VALIDATION.md).
+**M5 - VERIFIED committed state-transition proof.** [Core freeze acceptance refresh](https://github.com/e-sall/KryptRoom/actions/runs/39386568672) generated and independently verified a real SP1 6.9.0 CPU Groth16 proof, exercised the invalid-relation and public-tampering negatives, deleted the witness, and passed the no-secret-payload/leakage checks. The refresh followed changes to committed public values. The historical run is recorded, but its proof artifact is no longer listed by GitHub; this is not a new acceptance result for this candidate. See [the M5 validation report](docs/M5_VALIDATION.md).
 
 **M6 - verified persistent FHE state transition.** M6 persists two exact OpenFHE BGV-RNS ciphertext vectors as `S5_fhe_inputs`, reloads them in a secret-key-free evaluator, applies exactly one `EvalAdd`, and persists the child ciphertext as `S6_fhe_sum`. Lab A alone owns the private key; computation and the later Lab A/Lab B reveal are separate authorizations. The [authoritative Linux run](https://github.com/e-sall/KryptRoom/actions/runs/39155437292) reloaded real ciphertexts, produced `[16, 22, 26, 34]`, rejected unauthorized operations/reveals and tampering, and passed without persisting plaintext intermediates or placing the private key in the Control Plane. See [the M6 design, evidence, and limitations](docs/FHE_STATE_TRANSITION.md).
 
@@ -69,7 +69,7 @@ canonical block, and exact runtime are validated. The exact state-only
 acceptance anchor is the sole canonical matching event. The
 [evidence-only recovery run](https://github.com/e-sall/KryptRoom/actions/runs/39381943437)
 reused that transaction without broadcasting, reached Base `finalized`, passed
-independent verification, and uploaded the authoritative public package. See
+independent verification, and uploaded the authoritative public package. GitHub no longer lists that artifact for download. See
 [the M7 protocol and limits](docs/PUBLIC_CHAIN_ANCHOR.md).
 
 ## Hero use case: cancer-research collaboration
@@ -201,7 +201,7 @@ Peer authentication, malicious security, host compromise resistance, signed stat
 
 ## Roadmap and repository guide
 
-M3 analytics, M4 persistent private NN training/evaluation, the bounded M5 committed state-transition proof, and M6's narrow FHE transition are verified on their synthetic fixtures. M7's authoritative contract and sole canonical acceptance event are finalized and independently verified; its public evidence package is available from the authoritative workflow run. The operational product is developed separately; it is not included in this core snapshot and no operational release is approved. See the [ordered roadmap](docs/ROADMAP.md) and [milestone checklist](TODO.md).
+M3 analytics, M4 persistent private NN training/evaluation, the bounded M5 committed state-transition proof, and M6's narrow FHE transition are verified on their synthetic fixtures. M7's authoritative contract and sole canonical acceptance event are finalized and independently verified; its historical evidence package was uploaded to the authoritative workflow run, but is no longer listed for download. The operational product is developed separately; it is not included in this core snapshot and no operational release is approved. See the [ordered roadmap](docs/ROADMAP.md) and [milestone checklist](TODO.md).
 
 - `nodes/krypt-node/`: participant PSI processes and local input boundary.
 - `engines/mpc/`: verified SPU join and persistent encrypted RoomState implementation.
@@ -210,7 +210,7 @@ M3 analytics, M4 persistent private NN training/evaluation, the bounded M5 commi
 - `tests/` and `.github/workflows/`: integration, privacy, and reproducibility checks.
 - `engines/fhe/`: bounded M6 OpenFHE state-transition adapter and reveal boundary.
 - `engines/zk/`: verified bounded M5 SP1 6.9.0 CPU Groth16 metadata-proof implementation.
-- `chain/`: M7 Foundry contract and deployment/evidence-recovery/recording helpers; the authoritative finalized artifact package is attached to the verified live run.
+- `chain/`: M7 Foundry contract and deployment/evidence-recovery/recording helpers; the authoritative finalized artifact package was uploaded historically and is no longer listed for download.
 - `services/` and `apps/`: future component placeholders.
 
 [Project context](PROJECT_CONTEXT.md) preserves technical direction. [CONTRIBUTING.md](CONTRIBUTING.md) describes the review and evidence expectations.

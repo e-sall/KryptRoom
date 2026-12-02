@@ -1,3 +1,4 @@
+# Isolated resource measurement only; never merge this diagnostic branch.
 name: Core runner resource preflight
 on:
   push:

@@ -9,6 +9,10 @@ __pycache__/
 .ruff_cache/
 .mypy_cache/
 .venv/
+.venv-m6/
+.venv-m7/
+.tmp-m7/
+.tools-m7/
 
 # JavaScript
 node_modules/
@@ -41,6 +45,10 @@ credentials.json
 *.jks
 *.keystore
 *.share.enc
+*.openfhe.bin
+chain/contracts/cache/
+chain/contracts/out/
+chain/contracts/broadcast/
 *.log
 *.log.*
 *.dump
@@ -54,4 +62,10 @@ credentials.json
 dist/
 build/
 coverage/
+
+# M5 local proving/build material; metadata-only golden fixtures remain tracked.
+**/target/
+**/elf/
+**/witness*.json
+proofs/
 

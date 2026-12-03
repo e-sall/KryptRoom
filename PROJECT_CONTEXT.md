@@ -2,7 +2,7 @@
 
 ## Product
 
-KryptRoom is a persistent encrypted state machine for collaboration between mutually distrustful organizations. Private computations evolve immutable `RoomState` objects whose artifacts remain secret-shared and locally encrypted at participant-owned KryptNodes. KryptRoom is not a central encrypted-storage service, a blockchain application, a biotech company, or a machine-learning wrapper.
+KryptRoom is a persistent encrypted state machine for collaboration between mutually distrustful organizations. Private computations evolve immutable `RoomState` objects whose artifacts remain secret-shared and locally encrypted at participant-owned KryptNodes or remain committed FHE ciphertexts across authorized homomorphic transitions. M7 may publish one opaque commitment for public audit, but the blockchain is not the state machine or source of truth. KryptRoom is not a central encrypted-storage service, a blockchain application, a biotech company, or a machine-learning wrapper.
 
 The hero use case is collaboration between two cancer-research labs. Lab A holds genomic or gene-expression features. Lab B holds clinical and treatment-response information for an overlapping patient population. Neither party authorizes raw-data disclosure to the other party, KryptRoom, or a central operator.
 
@@ -10,7 +10,7 @@ The long-term workflow is private schema mapping, matching, deduplication, quali
 
 ## Approved architecture (target and implementation boundaries)
 
-M1, M2, and M2.5 are runtime-verified on synthetic fixtures. The Control Plane, node identity, signatures, proofs, and production job orchestration below are architectural targets, not deployed capabilities. See ARCHITECTURE.md for the current runtime boundary.
+M1 through M6 are runtime-verified on bounded synthetic fixtures. M7 is verified for one finalized Base Sepolia state-only anchor and its authoritative public evidence package. The Control Plane, node identity, signatures, production proof lifecycle, and production job orchestration below are architectural targets, not deployed capabilities. See ARCHITECTURE.md for the current runtime boundary.
 
 - A KryptRoom Control Plane coordinates metadata and authorized artifacts but is not trusted with participant raw data.
 - Every organization runs its own KryptNode.
@@ -25,12 +25,12 @@ M1, M2, and M2.5 are runtime-verified on synthetic fixtures. The Control Plane, 
 - Packaging and CI: Docker, Docker Compose, and GitHub Actions.
 - Current PSI: OpenMined PSI v2.0.6, exact ECDH cardinality-only mode. ADR-006 supersedes the original SecretFlow RR22 plan because that interface reveals identifiers to its receiver.
 - Current MPC: SecretFlow SPU with JAX; CHEETAH/FM128, two parties, honest-but-curious. CHEETAH avoids SEMI2K's trusted-first-party default.
-- Future private ML: a small JAX/Flax neural network on SPU, with features, labels, gradients, weights, and loss private by default. Not implemented.
-- Future FHE: OpenFHE Python bindings where practical; BFV/BGV for exact arithmetic and CKKS for approximate vector arithmetic. Not implemented.
-- Future ZK: SP1 zkVM for realistic manifest, signature, commitment, policy, and output-authorization statements—not a false claim of proving full MPC training. Not implemented.
+- Current M4: a fixed direct-JAX Dense 1→2→1 square-activation network on SPU, with features, labels, activations, gradients, weights, predictions, and loss private by default. Its authoritative real CHEETAH/FM128 persistence/restart chain is verified on the bounded synthetic fixture.
+- Current M6 FHE: verified official OpenFHE Python 1.5.1.0.24.4 with exact BGV-RNS addition of two fixed four-integer ciphertext vectors. Lab A is the single private-key owner; the evaluator has only public material. The bounded restart/reload, `EvalAdd`, persistence, policy, authorized-reveal, tamper, and leakage acceptance chain passed in Linux CI.
+- Current M5 ZK implementation: verified bounded SP1 6.9.0 CPU Groth16 committed model-evaluation metadata proof. It does not prove MPC arithmetic, SecretFlow/CHEETAH correctness, numeric MSE, participant signatures, or malicious security. Broader proof scope remains future work.
 - Post-quantum target: OpenSSL 3.5 or newer, ML-KEM, ML-DSA, and hybrid X25519 + ML-KEM-768 key establishment.
 - Artifact encryption: AES-256-GCM with random nonces and node-local 256-bit keys for M2.5. No plaintext key reaches another participant or the Control Plane. Production KMS/HSM integration remains future work.
-- Audit target: chain-agnostic `BlockchainAnchor`, initially Base Sepolia, storing commitments and provenance only.
+- Current M7 audit implementation: chain-agnostic AnchorCommitment and immutable `ChainAnchor`, initially Base Sepolia, with only one bytes32 KryptRoom value on-chain. The authoritative V1 deployment and sole canonical state-only acceptance event are finalized and independently verified; the public evidence package is attached to run 39381943437.
 - Frontend, later: Next.js, TypeScript, Tailwind, shadcn/ui, and React Flow.
 
 ## Target backend-to-operation mapping (not a capability inventory)
@@ -64,7 +64,7 @@ M1, M2, and M2.5 are runtime-verified on synthetic fixtures. The Control Plane, 
 10. Canonical RunReceipt and provenance commitments.
 11. Post-quantum signatures.
 12. SP1 proof.
-13. Base Sepolia registry.
+13. Base Sepolia stateless event anchor (M7 verified for one finalized state-only inclusion and public evidence package).
 14. UI.
 15. Integration tests, benchmarks, and demo hardening.
 
@@ -72,7 +72,47 @@ Do not casually reorder this sequence or expand product scope without approval.
 
 ## Current milestone
 
+M7 Public Blockchain Anchor is merged into `dev` at
+`29f33e634c0c4ee439b3bcbce856a183ca89fbec`, based on the M6 dev merge
+`27889b7aecc2e0664bcad87d5f3c0370292735a0`. It adds exact
+domain-separated commitments, a stateless permissionless event-only Solidity
+contract, immutable inclusion records, separate finality/reorg status, and a
+three-layer standalone verifier. Base Sepolia chain ID 84532 is the V1 live
+target. Live run 39377159223 deployed the authoritative V1 contract at
+`0xd090b5f1834d41c1db39cfbb642edb3acbbce96b`. Run 39379898215 later sent the
+state-only commitment in transaction
+`0x983e17727bd1aac518bc38b1889a9b27c16e840fa0d393f6e573a8a6959dce50`
+before an immediate receipt/canonical-block propagation mismatch stopped local
+record construction. Read-only forensics validate exactly one canonical event
+at log index 282 and the exact runtime. Evidence-only run 39381943437 reused
+that transaction without broadcasting, reached `finalized`, passed the
+independent verifier, and uploaded the authoritative public package. Status:
+**VERIFIED** for this bounded state-only acceptance.
+See docs/PUBLIC_CHAIN_ANCHOR.md.
+
+M6 Persistent FHE State Transition was originally implemented against dev commit
+`ad460f4d5a81d7c42aa32e46fbba492f1636bfdf` and reconciled without rewriting M5
+after verified M5 merge commit `6f01e3c412252d20b57c2a233df8f4ac8020e769`.
+It persists two OpenFHE BGV ciphertexts as `S5_fhe_inputs`, reloads them in a
+private-key-free evaluator, applies one authorized `EvalAdd`, persists
+`S6_fhe_sum`, and permits only a separately authorized Lab A/Lab B decryption.
+The official wheel, scheme parameters, key epoch/owner, public material, artifact
+digests, policy, code/workflow, lineage, and transition are committed. The real
+Linux OpenFHE gate passed; see docs/FHE_STATE_TRANSITION.md.
+
+M5 committed state-transition proof is **VERIFIED** for its bounded synthetic
+relation. Authoritative GitHub Actions generated a real SP1 6.9.0 CPU Groth16
+proof, independently verified it from public artifacts, passed negative and
+leakage checks, and deleted the witness; see `docs/M5_VALIDATION.md`.
+Its statement covers metadata consistency for one M4 evaluation, not MPC execution,
+SecretFlow/CHEETAH correctness, numeric MSE, participant signatures, or malicious
+security. StateProof is external to S4. See docs/STATE_PROOF.md.
+
+M4 Persistent Private Neural Network is verified on the bounded synthetic Linux CHEETAH/FM128 fixture. It consumes S1 directly, persists exactly four final secret model tensors as S3, reloads S3 with S1 for exact multi-parent private evaluation, and persists one secret MSE scalar as S4. See docs/PRIVATE_NN.md. This does not make KryptRoom a general ML platform.
+
+M3 Persistent Private Cohort Analytics is verified on the synthetic Linux CHEETAH/FM128 fixture. It reuses S1's persisted share grids for exactly COUNT, SUM, MEAN and CROSS_MEAN, persists scalar artifacts in S2, and separates computation authorization from scalar reveal authorization. See docs/PRIVATE_ANALYTICS.md for exact bindings, numeric tolerance and acceptance evidence.
+
 Milestone 2.5 persists the validated M2 handoff as immutable RoomState S1. Each KryptNode encrypts its local SPU shares at rest with AES-256-GCM; authenticated-data bindings cover the room, state, artifact, party, and crypto-context identifiers. The Linux acceptance test terminated both node containers, loaded S1 in new containers through SecretFlow's native SPU share dump/load boundary, and ran a minimal private aggregate without remounting source CSVs. The verified result is specific to the synthetic fixture and current pinned runtime.
 
-The disclosure default remains deny. Cardinality may be released to Lab A, Lab B, and the UI. The synthetic post-restart aggregate is explicitly authorized only to Lab A and Lab B. Matched identifiers and plaintext joined rows remain forbidden, and any future identifier disclosure requires a separate explicit opt-in policy. M3 analytics, ML, FHE, ZK, blockchain, frontend, branching/merge behavior, and dynamic membership remain out of scope.
+The disclosure default remains deny. Cardinality may be released to Lab A, Lab B, and the UI. The synthetic M2.5 aggregate, explicitly opted-in M3 scalars, M4 evaluation MSE, and M6 vector sum are authorized only to their exact named participants. Matched identifiers, plaintext joined rows, model parameters, predictions, gradients, and activations remain forbidden. M7 publishes only one opaque commitment and an ordinary Ethereum sender; that address is not participant identity or approval. ML beyond the fixed M4 network, FHE beyond the bounded M6 addition, threshold/multiparty FHE, proofs beyond M5's bounded metadata relation, ZK proof of FHE arithmetic, blockchain state/compute, frontend, branching/merge behavior, and dynamic membership remain out of scope.
 
